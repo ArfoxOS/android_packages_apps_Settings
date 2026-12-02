@@ -70,6 +70,9 @@
 
     <!-- Dashboard image tile size -->
     <dimen name="dashboard_tile_image_size">40dp</dimen>
+    <dimen name="dashboard_tile_squircle_radius">12dp</dimen>
+    <dimen name="dashboard_tile_external_squircle_radius">18dp</dimen>
+    <dimen name="settings_homepage_header_radius">28dp</dimen>
     <dimen name="dashboard_padding_bottom">16dp</dimen>
 
     <!-- Dashboard foreground image size -->

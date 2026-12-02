@@ -44,6 +44,7 @@ import android.content.IContentProvider;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.Icon;
 import android.graphics.drawable.LayerDrawable;
 import android.net.Uri;
@@ -84,7 +85,6 @@ import com.android.settingslib.drawer.DashboardCategory;
 import com.android.settingslib.drawer.Tile;
 import com.android.settingslib.drawer.TileUtils;
 import com.android.settingslib.utils.ThreadUtils;
-import com.android.settingslib.widget.AdaptiveIcon;
 import com.android.settingslib.widget.SettingsThemeHelper;
 
 import com.google.common.collect.Iterables;
@@ -543,9 +543,8 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
             }
 
             if (forceRoundedIcon && !TextUtils.equals(mContext.getPackageName(), iconPackage)) {
-                iconDrawable = new AdaptiveIcon(mContext, iconDrawable,
-                        R.dimen.dashboard_tile_foreground_image_inset);
-                ((AdaptiveIcon) iconDrawable).setBackgroundColor(mContext, tile);
+                iconDrawable = getSquircleIcon(iconDrawable, getHomepageTileBackgroundColor(tile),
+                        R.dimen.dashboard_tile_external_squircle_radius);
             }
             preference.setIcon(iconDrawable);
         }, new Handler(Looper.getMainLooper()));
@@ -565,14 +564,58 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
         }
 
         ColorScheme scheme = getColorScheme(tile);
-        return getRoundedIcon(drawable, scheme.foregroundColor, scheme.backgroundColor);
+        final boolean externalIcon = iconPackage != null
+                && !TextUtils.equals(mContext.getPackageName(), iconPackage);
+        return getRoundedIcon(drawable, scheme.foregroundColor, scheme.backgroundColor,
+                externalIcon ? R.dimen.dashboard_tile_external_squircle_radius
+                        : R.dimen.dashboard_tile_squircle_radius);
     }
 
-    private Drawable getRoundedIcon(Drawable iconDrawable, int fgColorId, int bgColorId) {
+    private Drawable getSquircleIcon(Drawable iconDrawable, int bgColor, int radiusResId) {
+        final int inset = mContext.getResources()
+                .getDimensionPixelSize(R.dimen.dashboard_tile_foreground_image_inset);
+        final int radius = mContext.getResources()
+                .getDimensionPixelSize(radiusResId);
+
+        GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(radius);
+        background.setColor(bgColor);
+
+        LayerDrawable icon = new LayerDrawable(new Drawable[] { background, iconDrawable });
+        icon.setLayerInset(1 /* index */, inset, inset, inset, inset);
+        return icon;
+    }
+
+    private int getHomepageTileBackgroundColor(Tile tile) {
+        final Bundle metaData = tile.getMetaData();
+        try {
+            if (metaData != null) {
+                int bgColor = metaData.getInt(
+                        TileUtils.META_DATA_PREFERENCE_ICON_BACKGROUND_ARGB, 0 /* default */);
+                if (bgColor == 0) {
+                    final int colorRes = metaData.getInt(
+                            TileUtils.META_DATA_PREFERENCE_ICON_BACKGROUND_HINT, 0 /* default */);
+                    if (colorRes != 0) {
+                        bgColor = mContext.getPackageManager()
+                                .getResourcesForApplication(tile.getPackageName())
+                                .getColor(colorRes, null /* theme */);
+                    }
+                }
+                if (bgColor != 0) {
+                    return bgColor;
+                }
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.e(TAG, "Failed to set background color for " + tile.getPackageName());
+        }
+        return mContext.getColor(R.color.homepage_generic_icon_background);
+    }
+
+    private Drawable getRoundedIcon(Drawable iconDrawable, int fgColorId, int bgColorId,
+            int radiusResId) {
         iconDrawable.setTint(mContext.getColor(fgColorId));
-        AdaptiveIcon roundedIcon = new AdaptiveIcon(mContext, iconDrawable);
-        roundedIcon.setBackgroundColor(mContext.getColor(bgColorId));
-        return roundedIcon;
+        return getSquircleIcon(iconDrawable, mContext.getColor(bgColorId), radiusResId);
     }
 
     @VisibleForTesting
