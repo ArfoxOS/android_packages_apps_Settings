@@ -18,29 +18,26 @@ package com.android.settings.accounts;
 
 import android.accounts.Account;
 import android.app.settings.SettingsEnums;
-import android.content.ContentResolver;
 import android.content.Context;
+import android.graphics.drawable.Drawable;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
-import android.graphics.Bitmap;
 import android.net.Uri;
+import android.view.View;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.widget.ImageView;
 
 import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleObserver;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.OnLifecycleEvent;
 
 import com.android.settings.R;
 import com.android.settings.activityembedding.ActivityEmbeddingRulesController;
 import com.android.settings.homepage.SettingsHomepageActivity;
 import com.android.settings.overlay.FeatureFactory;
-import com.android.settingslib.utils.ThreadUtils;
 
 import java.net.URISyntaxException;
 import java.util.List;
@@ -52,22 +49,10 @@ import java.util.List;
 public class AvatarViewMixin implements LifecycleObserver {
     private static final String TAG = "AvatarViewMixin";
 
-    @VisibleForTesting
-    static final Intent INTENT_GET_ACCOUNT_DATA =
-            new Intent("android.content.action.SETTINGS_ACCOUNT_DATA");
-
-    private static final String METHOD_GET_ACCOUNT_AVATAR = "getAccountAvatar";
-    private static final String KEY_AVATAR_BITMAP = "account_avatar";
-    private static final String KEY_ACCOUNT_NAME = "account_name";
     private static final String KEY_AVATAR_ICON = "avatar_icon";
-    private static final String EXTRA_ACCOUNT_NAME = "extra.accountName";
 
     private final Context mContext;
     private final ImageView mAvatarView;
-    private final MutableLiveData<Bitmap> mAvatarImage;
-
-    @VisibleForTesting
-    String mAccountName;
 
     /**
      * @return true if the avatar icon is supported.
@@ -83,24 +68,25 @@ public class AvatarViewMixin implements LifecycleObserver {
     public AvatarViewMixin(SettingsHomepageActivity activity, ImageView avatarView) {
         mContext = activity.getApplicationContext();
         mAvatarView = avatarView;
+        if (mAvatarView == null) {
+            return;
+        }
+        if (!isPackageInstalled("com.google.android.gms")) {
+            mAvatarView.setVisibility(View.GONE);
+            return;
+        }
         mAvatarView.setOnClickListener(v -> {
             Intent intent;
             try {
-                final String uri = mContext.getResources().getString(
-                        R.string.config_account_intent_uri);
+                final String uri = mContext.getResources().getString(R.string.config_account_intent_uri);
                 intent = Intent.parseUri(uri, Intent.URI_INTENT_SCHEME);
             } catch (URISyntaxException e) {
                 Log.w(TAG, "Error parsing avatar mixin intent, skipping", e);
                 return;
             }
 
-            if (!TextUtils.isEmpty(mAccountName)) {
-                intent.putExtra(EXTRA_ACCOUNT_NAME, mAccountName);
-            }
-
-            final List<ResolveInfo> matchedIntents =
-                    mContext.getPackageManager().queryIntentActivities(intent,
-                            PackageManager.MATCH_SYSTEM_ONLY);
+            final List<ResolveInfo> matchedIntents = mContext.getPackageManager().queryIntentActivities(intent,
+                    PackageManager.MATCH_SYSTEM_ONLY);
             if (matchedIntents.isEmpty()) {
                 Log.w(TAG, "Cannot find any matching action VIEW_ACCOUNT intent.");
                 return;
@@ -122,23 +108,27 @@ public class AvatarViewMixin implements LifecycleObserver {
 
             // Here may have two different UI while start the activity.
             // It will display adding account UI when device has no any account.
-            // It will display account information page when intent added the specified account.
+            // It will display account information page when intent added the specified
+            // account.
             activity.startActivity(intent);
-        });
-
-        mAvatarImage = new MutableLiveData<>();
-        mAvatarImage.observe(activity, bitmap -> {
-            avatarView.setImageBitmap(bitmap);
         });
     }
 
     @OnLifecycleEvent(Lifecycle.Event.ON_START)
     public void onStart() {
-        if (hasAccount()) {
-            loadAccount();
-        } else {
-            mAccountName = null;
-            mAvatarView.setImageResource(R.drawable.ic_account_circle_24dp);
+        if (!isPackageInstalled("com.google.android.gms")) {
+            mAvatarView.setVisibility(View.GONE);
+            return;
+        }
+        loadAccount();
+    }
+
+    private boolean isPackageInstalled(String packageName) {
+        try {
+            mContext.getPackageManager().getPackageInfo(packageName, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
         }
     }
 
@@ -150,33 +140,36 @@ public class AvatarViewMixin implements LifecycleObserver {
     }
 
     private void loadAccount() {
-        final String authority = queryProviderAuthority();
-        if (TextUtils.isEmpty(authority)) {
-            return;
+        // GMS provides the avatar through its own content provider.
+        try {
+            Uri uri = Uri.parse("content://com.google.android.gms.settings.persistent/getGoogleSettingsIcon");
+            Bundle bundle = mContext.getContentResolver().call(uri, "getGoogleSettingsIcon", null, null);
+            if (bundle != null) {
+                android.graphics.drawable.Icon icon = bundle.getParcelable("com.android.settings.icon_raw");
+                if (icon != null) {
+                    mAvatarView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    mAvatarView.setImageIcon(icon);
+                    return;
+                }
+                String pkg = bundle.getString("com.android.settings.icon_package");
+                int resId = bundle.getInt("com.android.settings.icon", 0);
+                if (pkg != null && resId != 0) {
+                    try {
+                        Drawable d = mContext.getPackageManager()
+                                .getResourcesForApplication(pkg).getDrawable(resId, null);
+                        mAvatarView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                        mAvatarView.setImageDrawable(d);
+                        return;
+                    } catch (Exception e) {
+                        Log.w(TAG, "Cannot load GMS avatar drawable", e);
+                    }
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot query GMS avatar provider", e);
         }
 
-        ThreadUtils.postOnBackgroundThread(() -> {
-            final Uri uri = new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT)
-                    .authority(authority)
-                    .build();
-            final Bundle bundle = mContext.getContentResolver().call(uri,
-                    METHOD_GET_ACCOUNT_AVATAR, null /* arg */, null /* extras */);
-            final Bitmap bitmap = bundle.getParcelable(KEY_AVATAR_BITMAP);
-            mAccountName = bundle.getString(KEY_ACCOUNT_NAME, "" /* defaultValue */);
-            mAvatarImage.postValue(bitmap);
-        });
-    }
-
-    @VisibleForTesting
-    String queryProviderAuthority() {
-        final List<ResolveInfo> providers =
-                mContext.getPackageManager().queryIntentContentProviders(INTENT_GET_ACCOUNT_DATA,
-                        PackageManager.MATCH_SYSTEM_ONLY);
-        if (providers.size() == 1) {
-            return providers.get(0).providerInfo.authority;
-        } else {
-            Log.w(TAG, "The size of the provider is " + providers.size());
-            return null;
-        }
+        mAvatarView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+        mAvatarView.setImageResource(R.drawable.ic_account_circle_24dp);
     }
 }

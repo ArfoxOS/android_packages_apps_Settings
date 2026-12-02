@@ -64,6 +64,7 @@ import androidx.window.java.embedding.SplitControllerCallbackAdapter;
 
 import com.android.settings.PccAwareUidComparator;
 import com.android.settings.R;
+import com.android.settings.accounts.AvatarViewMixin;
 import com.android.settings.Settings;
 import com.android.settings.SettingsActivity;
 import com.android.settings.SettingsApplication;
@@ -263,6 +264,11 @@ public class SettingsHomepageActivity extends FragmentActivity implements
 
         initSearchBarView();
 
+        if (AvatarViewMixin.isAvatarSupported(this)) {
+            getLifecycle().addObserver(new AvatarViewMixin(this,
+                    findViewById(R.id.account_avatar)));
+        }
+
         getLifecycle().addObserver(new HideNonSystemOverlayMixin(this));
         mCategoryMixin = new CategoryMixin(this);
         getLifecycle().addObserver(mCategoryMixin);
@@ -440,7 +446,7 @@ public class SettingsHomepageActivity extends FragmentActivity implements
 
         // Update content background.
         findViewById(android.R.id.content).setBackgroundColor(color);
-        //Update search bar background
+        // Update search bar background
         findViewById(R.id.app_bar_container).setBackgroundColor(color);
     }
 

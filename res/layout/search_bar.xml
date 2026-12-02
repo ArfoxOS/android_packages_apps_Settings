@@ -15,37 +15,44 @@
      limitations under the License.
 -->
 
-<com.google.android.material.card.MaterialCardView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    style="@style/SearchBarStyle_v2"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal">
 
-    <LinearLayout
-        android:id="@+id/search_action_bar"
-        android:layout_width="match_parent"
+    <TextView
+        android:id="@+id/search_bar_title"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:minHeight="72dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:focusedByDefault="true"
-        android:background="@drawable/search_bar_selected_background">
+        android:layout_weight="1"
+        android:text="@string/settings_label"
+        android:textColor="?android:attr/textColorPrimary"
+        android:textSize="24sp" />
+
+    <FrameLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content">
 
         <ImageView
-            android:id="@+id/imageView"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no"
+            android:id="@+id/search_action_bar"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:padding="12dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/homepage_search"
             android:src="@drawable/ic_homepage_search" />
-        <TextView
-            android:id="@+id/search_bar_title"
-            style="@style/TextAppearance.SearchBar"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:paddingEnd="8dp"
-            android:text="@string/homepage_search"/>
-    </LinearLayout>
-</com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+
+    <ImageView
+        android:id="@+id/account_avatar"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/ic_avatar_circle_background"
+        android:clipToOutline="true"
+        android:contentDescription="@string/account_settings"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_account_circle_24dp" />
+</LinearLayout>
