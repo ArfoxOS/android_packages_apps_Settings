@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bridge labels for ArfoxParts entries. -->
+<resources>
+    <string name="imitationhook_title">Imitation Hook</string>
+    <string name="imitationhook_summary">Spoof device identity per app</string>
+</resources>

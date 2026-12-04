@@ -158,6 +158,7 @@ private fun AppInfoSettings(packageInfoPresenter: PackageInfoPresenter) {
 
         Category {
             AppSettingsPreference(app)
+            ArfoxPartsAppInfoPreference(app.packageName)
             AppAllServicesPreference(app)
             AppNotificationPreference(app)
             AppPermissionPreference(app)
