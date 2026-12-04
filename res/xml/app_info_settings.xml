@@ -42,6 +42,15 @@
         settings:controller="com.android.settings.applications.appinfo.AppSettingPreferenceController" />
 
     <Preference
+        android:key="arfox_imitation_hook"
+        android:title="@string/imitationhook_title"
+        android:summary="@string/imitationhook_summary">
+        <intent
+            android:action="com.arfox.parts.IMITATION_HOOK"
+            android:targetPackage="com.arfox.parts" />
+    </Preference>
+
+    <Preference
         android:key="all_services_settings"
         android:title="@string/app_info_all_services_label"
         android:summary="@string/summary_placeholder"

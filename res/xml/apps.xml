@@ -75,6 +75,16 @@
             android:targetPackage="${applicationId}"/>
     </Preference>
 
+    <Preference
+        android:key="arfox_imitation_hook"
+        android:title="@string/imitationhook_title"
+        android:summary="@string/imitationhook_summary"
+        android:order="-994">
+        <intent
+            android:action="com.arfox.parts.IMITATION_HOOK"
+            android:targetPackage="com.arfox.parts" />
+    </Preference>
+
     <PreferenceCategory
         android:key="dashboard_tile_placeholder"
         android:order="10"/>
